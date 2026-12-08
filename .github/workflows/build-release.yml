@@ -1,8 +1,11 @@
 name: Build Release
 
 on:
-  workflow_dispatch:
+  workflow_dispatch:          # NG 改造：支持手动触发
   push:
+    branches:                 # NG 改造：推 main 也触发
+      - main
+      - master
     tags:
       - "v*.*"
       - "v*.*.*"
@@ -49,9 +52,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        # NG 改造：编译我们自己的仓库（yaucncisao/TrollSpeed），不是上游
         with:
-          repository: Lessica/TrollSpeed
-          ref: main
           path: TrollSpeed
           submodules: recursive
 
@@ -93,6 +95,8 @@ jobs:
             TrollSpeed/packages/TrollSpeed_${{ env.PKG_VERSION }}_symbols.zip
 
       - name: Upload release
+        # NG 改造：只在打 tag 时创建 Release，推 main 时跳过
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
           tag_name: v${{ env.PKG_VERSION }}

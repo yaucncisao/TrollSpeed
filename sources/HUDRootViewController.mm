@@ -16,6 +16,7 @@
 #import "HUDRootViewController.h"
 #import "HUDBackdropLabel.h"
 #import "TrollSpeed-Swift.h"
+#import "NGPanelViewController.h"   // NG 改造：ESP 控制面板
 
 #ifdef __cplusplus
 extern "C" {
@@ -505,6 +506,7 @@ static const CACornerMask kCornerMaskAll = kCALayerMinXMinYCorner | kCALayerMaxX
     NSLayoutConstraint *_trailingConstraint;
     UIInterfaceOrientation _orientation;
     FBSOrientationObserver *_orientationObserver;
+    NGPanelViewController *_ngPanel;   // NG 改造：ESP 控制面板
 }
 
 - (void)registerNotifications
@@ -636,7 +638,8 @@ static const CACornerMask kCornerMaskAll = kCALayerMinXMinYCorner | kCALayerMaxX
 
 + (BOOL)passthroughMode
 {
-    return [[[NSDictionary dictionaryWithContentsOfFile:(JBROOT_PATH_NSSTRING(USER_DEFAULTS_PATH))] objectForKey:HUDUserDefaultsKeyPassthroughMode] boolValue];
+    // NG 改造：委托给 ESP 面板（收起态穿透，展开态可交互）
+    return [NGPanelViewController passthroughMode];
 }
 
 - (BOOL)isLandscapeOrientation
@@ -849,6 +852,27 @@ static const CACornerMask kCornerMaskAll = kCALayerMinXMinYCorner | kCALayerMaxX
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+
+    // ===== NG 改造：原网速 HUD 换成 ESP 控制面板 =====
+    // 保留本类的 registerNotifications（锁屏/卸载监听）等全部逻辑，
+    // 只把「画什么」换成 NGPanelViewController。
+    self.view.backgroundColor = [UIColor clearColor];
+
+    NGPanelViewController *panel = [[NGPanelViewController alloc] init];
+    [self addChildViewController:panel];
+    panel.view.frame = self.view.bounds;
+    panel.view.autoresizingMask = UIViewAutoresizingFlexibleWidth
+                                | UIViewAutoresizingFlexibleHeight;
+    panel.view.backgroundColor = [UIColor clearColor];
+    [self.view addSubview:panel.view];
+    [panel didMoveToParentViewController:self];
+    _ngPanel = panel;
+
+    // 原网速 UI 不再创建（_contentView 等保持 nil，
+    // 依赖它们的方法都已被下面 _ngPanel 接管，不再被调用）
+    return;
+
+    // ↓↓↓ 以下为原网速 HUD 代码，已停用（保留备查）↓↓↓
     /* Just put your HUD view here */
 
     _contentView = [[UIView alloc] init];
@@ -906,12 +930,19 @@ static const CACornerMask kCornerMaskAll = kCALayerMinXMinYCorner | kCALayerMaxX
 
 - (void)resetLoopTimer
 {
+    // NG 改造：网速定时器已停用。
+    // 保留空实现，因为锁屏监听（SpringBoardLockStatusChanged）会调用它。
+    return;
+
     [_timer invalidate];
     _timer = [NSTimer scheduledTimerWithTimeInterval:UPDATE_INTERVAL target:self selector:@selector(updateSpeedLabel) userInfo:nil repeats:YES];
 }
 
 - (void)stopLoopTimer
 {
+    // NG 改造：同上，保留空实现
+    return;
+
     [_timer invalidate];
     _timer = nil;
 }
